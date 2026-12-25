@@ -65,7 +65,8 @@ def check(mode):
         shutil.copytree(ROOT, tree, symlinks=True, ignore=shutil.ignore_patterns(
             ".git", ".worktrees", ".specstory", "bin", "artifacts", ".env*", "*.log"))
         # The unpublished Fabrica modules use relative go.mod replacements.
-        siblings = Path(os.environ.get("FABRICA_ROOT", ROOT.parent)).resolve()
+        checkout = ROOT if (ROOT / ".git").exists() else Path(os.environ.get("PWD", ROOT))
+        siblings = Path(os.environ.get("FABRICA_ROOT", checkout.parent)).resolve()
         for name in ['fabrica-util']:
             source = siblings / name
             if not (source / "go.mod").is_file():

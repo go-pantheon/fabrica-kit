@@ -110,8 +110,10 @@ go get github.com/go-pantheon/fabrica-kit
 
 ### Initialize Development Environment
 
+Follow the [tool prerequisites](docs/conventions.md), then install the repository hooks. Run `make install-generators` separately to download code generators.
+
 ```bash
-make init
+python3 -B tools/quality.py install
 ```
 
 ### Run Tests
@@ -307,20 +309,9 @@ import (
 
 ## Development Guide
 
-### License Compliance
+### Dependency licenses
 
-The project enforces license compliance for all dependencies. We only allow the following licenses:
-- MIT
-- Apache-2.0
-- BSD-2-Clause
-- BSD-3-Clause
-- ISC
-- MPL-2.0
-
-License checks are performed:
-- Automatically in CI/CD pipelines
-- Locally via pre-commit hooks
-- Manually using `make license-check`
+Run `python3 -B tools/quality.py licenses` with `go-licenses` v2.0.1. The allowed licenses are MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and MPL-2.0. Run `make license-report` separately to [generate local reports](.hack/LICENSE-CHECK.md).
 
 ### Testing
 
