@@ -1,79 +1,79 @@
-// Package xlog provides extended logging functionality using structured loggers
-// with support for multiple log formats, levels, and integration with tracing.
+// Package xlog configures structured service logging with OpenTelemetry trace IDs.
 package xlog
 
 import (
+	"context"
+	"fmt"
+	"io"
+	"log/slog"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
-	kzap "github.com/go-kratos/kratos/contrib/log/zap/v2"
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/middleware/tracing"
-	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
+	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
 )
 
-// MsgKey is the key used for storing message content in structured logs.
-const MsgKey = "msg"
+const MsgKey = slog.MessageKey
 
-// Init initializes and configures a logger with the specified parameters.
-// It sets up consistent logging with metadata like profile, color, service name,
-// version, node name, and trace identifiers. Returns the configured logger.
-func Init(logType, logLevel string, profile, color, name, version string, nodeName string) (logger log.Logger) {
-	var base log.Logger
-
-	switch logType {
-	case "zap":
-		base = newZapLogger(logLevel)
-	default:
-		base = log.DefaultLogger
-	}
-
-	logger = log.With(base,
-		"ts", log.Timestamp(time.DateTime),
-		"profile", profile,
-		"color", color,
-		"caller", log.DefaultCaller,
-		"svc", name,
-		"sver", version,
-		"node", nodeName,
-		"trace", tracing.TraceID(),
-		"span", tracing.SpanID(),
+// Init installs the service logger. Both zap and json select JSON output.
+func Init(logType, logLevel, profile, color, name, version, nodeName string) *slog.Logger {
+	logger := newLogger(os.Stdout, logType, logLevel).With(
+		"profile", profile, "color", color, "svc", name, "sver", version, "node", nodeName,
 	)
-	log.SetLogger(logger)
-
-	return
+	slog.SetDefault(logger)
+	return logger
 }
 
-func newZapLogger(logLevel string) log.Logger {
-	encoderCfg := zapcore.EncoderConfig{
-		MessageKey:     MsgKey,
-		LevelKey:       "level",
-		NameKey:        "logger",
-		EncodeLevel:    zapcore.LowercaseLevelEncoder,
-		EncodeTime:     zapcore.ISO8601TimeEncoder,
-		EncodeDuration: zapcore.StringDurationEncoder,
+func newLogger(w io.Writer, logType, logLevel string) *slog.Logger {
+	var level slog.Level
+	if err := level.UnmarshalText([]byte(logLevel)); err != nil {
+		level = slog.LevelInfo
 	}
-
-	var level zapcore.Level
-
-	switch logLevel {
-	case "debug":
-		level = zapcore.DebugLevel
-	case "info":
-		level = zapcore.InfoLevel
-	case "warn":
-		level = zapcore.WarnLevel
-	case "error":
-		level = zapcore.ErrorLevel
+	opts := &slog.HandlerOptions{Level: level, AddSource: true, ReplaceAttr: logAttr}
+	var h slog.Handler
+	switch logType {
+	case "zap", "json":
+		h = slog.NewJSONHandler(w, opts)
 	default:
-		level = zapcore.InfoLevel
+		h = slog.NewTextHandler(w, opts)
 	}
+	return slog.New(traceHandler{h})
+}
 
-	core := zapcore.NewCore(zapcore.NewJSONEncoder(encoderCfg), zapcore.NewMultiWriteSyncer(
-		zapcore.AddSync(os.Stdout),
-	), level)
-	zlogger := zap.New(core).WithOptions(zap.AddCaller())
+func logAttr(groups []string, a slog.Attr) slog.Attr {
+	if len(groups) > 0 {
+		return a
+	}
+	switch a.Key {
+	case slog.TimeKey:
+		if a.Value.Kind() == slog.KindTime {
+			return slog.String("ts", a.Value.Time().Format(time.DateTime))
+		}
+	case slog.LevelKey:
+		if level, ok := a.Value.Any().(slog.Level); ok {
+			return slog.String(a.Key, strings.ToLower(level.String()))
+		}
+	case slog.SourceKey:
+		if src, ok := a.Value.Any().(*slog.Source); ok {
+			return slog.String("caller", fmt.Sprintf("%s:%d", filepath.Base(src.File), src.Line))
+		}
+	}
+	return a
+}
 
-	return kzap.NewLogger(zlogger)
+type traceHandler struct{ slog.Handler }
+
+func (h traceHandler) Handle(ctx context.Context, r slog.Record) error {
+	r = r.Clone()
+	r.AddAttrs(slog.String("trace", tracing.TraceID(ctx)), slog.String("span", tracing.SpanID(ctx)))
+	return h.Handler.Handle(ctx, r)
+}
+
+func (h traceHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return traceHandler{h.Handler.WithAttrs(attrs)}
+}
+
+func (h traceHandler) WithGroup(name string) slog.Handler {
+	return traceHandler{h.Handler.WithGroup(name)}
 }

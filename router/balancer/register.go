@@ -3,7 +3,7 @@ package balancer
 import (
 	"sync/atomic"
 
-	"github.com/go-kratos/kratos/v2/selector"
+	"github.com/go-kratos/kratos/v3/selector"
 	"github.com/go-pantheon/fabrica-kit/router/routetable"
 	"google.golang.org/grpc/balancer"
 	"google.golang.org/grpc/balancer/base"

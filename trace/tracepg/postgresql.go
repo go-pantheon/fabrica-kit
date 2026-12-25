@@ -2,9 +2,9 @@ package tracepg
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/exaring/otelpgx"
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/go-pantheon/fabrica-util/data/db/pg"
 	"github.com/go-pantheon/fabrica-util/errors"
 	"github.com/jackc/pgx/v5"
@@ -63,7 +63,7 @@ func NewDB(ctx context.Context, config *PostgreSQLConfig) (db *pg.DB, cleanup fu
 
 	if !config.DisableMetrics {
 		if err := otelpgx.RecordStats(db.GetPool()); err != nil {
-			log.Warnf("Warning: failed to record pool stats: %v\n", err)
+			slog.WarnContext(ctx, "failed to record pool stats", "err", err)
 		}
 	}
 

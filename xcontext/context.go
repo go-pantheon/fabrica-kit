@@ -7,7 +7,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/go-kratos/kratos/v2/metadata"
+	"github.com/go-kratos/kratos/v3/metadata"
 	"github.com/pkg/errors"
 	grpcmd "google.golang.org/grpc/metadata"
 )

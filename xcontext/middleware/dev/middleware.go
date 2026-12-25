@@ -2,16 +2,16 @@ package dev
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/middleware"
-	"github.com/go-kratos/kratos/v2/transport"
-	"github.com/go-kratos/kratos/v2/transport/http"
+	"github.com/go-kratos/kratos/v3/middleware"
+	"github.com/go-kratos/kratos/v3/transport"
+	"github.com/go-kratos/kratos/v3/transport/http"
 	"github.com/go-pantheon/fabrica-kit/xcontext"
 )
 
-func Server(l log.Logger) middleware.Middleware {
+func Server(l *slog.Logger) middleware.Middleware {
 	return func(handler middleware.Handler) middleware.Handler {
 		return func(ctx context.Context, req any) (any, error) {
 			ctx = TransformContext(ctx)

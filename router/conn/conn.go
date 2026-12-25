@@ -5,14 +5,14 @@ package conn
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/middleware/logging"
-	"github.com/go-kratos/kratos/v2/middleware/metadata"
-	"github.com/go-kratos/kratos/v2/middleware/recovery"
-	"github.com/go-kratos/kratos/v2/middleware/tracing"
-	"github.com/go-kratos/kratos/v2/registry"
-	"github.com/go-kratos/kratos/v2/transport/grpc"
+	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
+	"github.com/go-kratos/kratos/v3/middleware/logging"
+	"github.com/go-kratos/kratos/v3/middleware/metadata"
+	"github.com/go-kratos/kratos/v3/middleware/recovery"
+	"github.com/go-kratos/kratos/v3/registry"
+	"github.com/go-kratos/kratos/v3/transport/grpc"
 	"github.com/go-pantheon/fabrica-kit/metrics"
 	"github.com/go-pantheon/fabrica-kit/router/balancer"
 	"github.com/go-pantheon/fabrica-kit/router/routetable"
@@ -28,7 +28,7 @@ type Conn struct {
 // NewConn creates a new gRPC client connection with the specified service name, balancer type,
 // logger, route table, and discovery mechanism.
 // It configures the connection with appropriate middleware and balancer settings.
-func NewConn(serviceName string, balancerType balancer.Type, logger log.Logger, rt routetable.ReadOnlyRouteTable, r registry.Discovery) (*Conn, error) {
+func NewConn(serviceName string, balancerType balancer.Type, logger *slog.Logger, rt routetable.ReadOnlyRouteTable, r registry.Discovery) (*Conn, error) {
 	switch balancerType {
 	case balancer.TypeMaster:
 		mrt, ok := rt.(routetable.MasterRouteTable)
@@ -43,7 +43,7 @@ func NewConn(serviceName string, balancerType balancer.Type, logger log.Logger, 
 		return nil, errors.Errorf("invalid balancer type: %s", balancerType)
 	}
 
-	conn, err := grpc.DialInsecure(
+	conn, err := grpc.NewClient(
 		context.Background(),
 		grpc.WithEndpoint(fmt.Sprintf("discovery:///%s", serviceName)),
 		grpc.WithDiscovery(r),

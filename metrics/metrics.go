@@ -5,23 +5,25 @@ package metrics
 import (
 	"sync/atomic"
 
-	"github.com/go-kratos/kratos/v2/middleware"
-	"github.com/go-kratos/kratos/v2/middleware/metrics"
+	"github.com/go-kratos/kratos/contrib/otel/v3/metrics"
+	"github.com/go-kratos/kratos/v3/middleware"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/metric"
 )
 
-var (
-	_metricRequests atomic.Value // metric.Int64Counter
-	_metricSeconds  atomic.Value // metric.Float64Histogram
-)
+type instruments struct {
+	requests metric.Int64Counter
+	seconds  metric.Float64Histogram
+}
+
+var current atomic.Pointer[instruments]
 
 func init() {
 	Init("")
 }
 
 // Init initializes metrics collectors with the given service name.
-// It sets up request counters and duration histograms.
+// Both middleware paths share the original server instruments, including the _bucket suffix.
 func Init(name string) {
 	meter := otel.Meter(name)
 
@@ -30,28 +32,28 @@ func Init(name string) {
 		panic(err)
 	}
 
-	_metricRequests.Store(req)
-
-	sec, err := metrics.DefaultSecondsHistogram(meter, metrics.DefaultServerSecondsHistogramName)
+	sec, err := metrics.DefaultSecondsHistogram(meter, "server_requests_seconds_bucket")
 	if err != nil {
 		panic(err)
 	}
 
-	_metricSeconds.Store(sec)
+	current.Store(&instruments{requests: req, seconds: sec})
 }
 
 // Server returns a middleware that collects metrics for server operations.
 func Server() middleware.Middleware {
+	m := current.Load()
 	return metrics.Server(
-		metrics.WithSeconds(_metricSeconds.Load().(metric.Float64Histogram)),
-		metrics.WithRequests(_metricRequests.Load().(metric.Int64Counter)),
+		metrics.WithSeconds(m.seconds),
+		metrics.WithRequests(m.requests),
 	)
 }
 
 // Client returns a middleware that collects metrics for client operations.
 func Client() middleware.Middleware {
+	m := current.Load()
 	return metrics.Client(
-		metrics.WithSeconds(_metricSeconds.Load().(metric.Float64Histogram)),
-		metrics.WithRequests(_metricRequests.Load().(metric.Int64Counter)),
+		metrics.WithSeconds(m.seconds),
+		metrics.WithRequests(m.requests),
 	)
 }

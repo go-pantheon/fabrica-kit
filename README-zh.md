@@ -89,7 +89,7 @@ Fabrica Kit 是 go-pantheon 生态系统的核心工具包库，为构建健壮�
 | 技术/组件     | 用途             | 版本     |
 | ------------- | ---------------- | -------- |
 | Go            | 主要开发语言     | 1.24+    |
-| go-kratos     | 微服务框架       | v2.8.4   |
+| go-kratos     | 微服务框架       | v3.0.0   |
 | OpenTelemetry | 分布式追踪和指标 | v1.35.0  |
 | Zap           | 高性能结构化日志 | v1.27.0  |
 | go-redis      | Redis客户端      | v9.7.3   |
@@ -98,7 +98,7 @@ Fabrica Kit 是 go-pantheon 生态系统的核心工具包库，为构建健壮�
 
 ## 系统要求
 
-- Go 1.24+
+- Go 1.27.5+
 
 ## 快速开始
 
@@ -189,8 +189,8 @@ func handleUserRequest(userID string) {
 package main
 
 import (
-    "github.com/go-kratos/kratos/v2"
-    "github.com/go-kratos/kratos/v2/transport/grpc"
+    "github.com/go-kratos/kratos/v3"
+    "github.com/go-kratos/kratos/v3/transport/grpc"
     "github.com/go-pantheon/fabrica-kit/metrics"
 )
 

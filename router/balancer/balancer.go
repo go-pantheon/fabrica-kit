@@ -2,10 +2,10 @@ package balancer
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 
-	"github.com/go-kratos/kratos/v2/log"
-	"github.com/go-kratos/kratos/v2/selector"
+	"github.com/go-kratos/kratos/v3/selector"
 	"github.com/go-pantheon/fabrica-kit/router/routetable"
 	"github.com/go-pantheon/fabrica-kit/xcontext"
 	"github.com/go-pantheon/fabrica-kit/xerrors"
@@ -85,7 +85,7 @@ func (p *weightBalancer) Pick(ctx context.Context, nodes []selector.WeightedNode
 		return selected, selected.Pick(), nil
 	}
 
-	log.Warnf("routeTable is set by other balancers. oid=%d color=%s old-addr=%s new-addr=%s", oid, color, addr, selected.Address())
+	slog.WarnContext(ctx, "routeTable is set by other balancers", "oid", oid, "color", color, "old-addr", addr, "new-addr", selected.Address())
 
 	for _, node := range nodes {
 		if node.Address() == addr {

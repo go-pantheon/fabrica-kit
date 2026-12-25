@@ -5,7 +5,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/go-kratos/kratos/v2/transport"
+	"github.com/go-kratos/kratos/v3/transport"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -35,7 +35,7 @@ func TestExtract(t *testing.T) {
 	tests := []struct {
 		name     string
 		hostPort string
-		listener func() net.Listener
+		listener func(t *testing.T) net.Listener
 		want     string
 		wantErr  bool
 		errType  error
@@ -72,8 +72,9 @@ func TestExtract(t *testing.T) {
 		{
 			name:     "With listener overriding port",
 			hostPort: "127.0.0.1:0",
-			listener: func() net.Listener {
-				l, err := net.Listen("tcp", "127.0.0.1:0")
+			listener: func(t *testing.T) net.Listener {
+				var config net.ListenConfig
+				l, err := config.Listen(t.Context(), "tcp", "127.0.0.1:0")
 				require.NoError(t, err)
 				return l
 			},
@@ -88,7 +89,7 @@ func TestExtract(t *testing.T) {
 
 			var lis net.Listener
 			if tt.listener != nil {
-				lis = tt.listener()
+				lis = tt.listener(t)
 				defer func() {
 					_ = lis.Close()
 				}()
@@ -127,7 +128,7 @@ func TestPort(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		listener func() net.Listener
+		listener func(t *testing.T) net.Listener
 		want     int
 		wantOk   bool
 	}{
@@ -139,8 +140,9 @@ func TestPort(t *testing.T) {
 		},
 		{
 			name: "TCP listener",
-			listener: func() net.Listener {
-				l, err := net.Listen("tcp", "127.0.0.1:0")
+			listener: func(t *testing.T) net.Listener {
+				var config net.ListenConfig
+				l, err := config.Listen(t.Context(), "tcp", "127.0.0.1:0")
 				require.NoError(t, err)
 				return l
 			},
@@ -149,7 +151,7 @@ func TestPort(t *testing.T) {
 		},
 		{
 			name: "Unix domain socket listener",
-			listener: func() net.Listener {
+			listener: func(_ *testing.T) net.Listener {
 				// skip actual creation of Unix socket, return mock
 				return &mockUnixListener{}
 			},
@@ -164,7 +166,7 @@ func TestPort(t *testing.T) {
 
 			var lis net.Listener
 			if tt.listener != nil {
-				lis = tt.listener()
+				lis = tt.listener(t)
 				defer func() {
 					if tcpLis, ok := lis.(*net.TCPListener); ok {
 						_ = tcpLis.Close()

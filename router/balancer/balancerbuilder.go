@@ -1,8 +1,8 @@
 package balancer
 
 import (
-	"github.com/go-kratos/kratos/v2/selector"
-	"github.com/go-kratos/kratos/v2/selector/node/direct"
+	"github.com/go-kratos/kratos/v3/selector"
+	"github.com/go-kratos/kratos/v3/selector/node/direct"
 	"github.com/go-pantheon/fabrica-kit/router/routetable"
 )
 

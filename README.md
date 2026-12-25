@@ -89,7 +89,7 @@ Intelligent routing and load balancing:
 | Technology/Component | Purpose                             | Version  |
 | -------------------- | ----------------------------------- | -------- |
 | Go                   | Primary development language        | 1.24+    |
-| go-kratos            | Microservices framework             | v2.8.4   |
+| go-kratos            | Microservices framework             | v3.0.0   |
 | OpenTelemetry        | Distributed tracing and metrics     | v1.35.0  |
 | Zap                  | High-performance structured logging | v1.27.0  |
 | go-redis             | Redis client                        | v9.7.3   |
@@ -98,7 +98,7 @@ Intelligent routing and load balancing:
 
 ## Requirements
 
-- Go 1.24+
+- Go 1.27.5+
 
 ## Quick Start
 
@@ -189,8 +189,8 @@ func handleUserRequest(userID string) {
 package main
 
 import (
-    "github.com/go-kratos/kratos/v2"
-    "github.com/go-kratos/kratos/v2/transport/grpc"
+    "github.com/go-kratos/kratos/v3"
+    "github.com/go-kratos/kratos/v3/transport/grpc"
     "github.com/go-pantheon/fabrica-kit/metrics"
 )
 
@@ -360,8 +360,7 @@ func MyMiddleware() middleware.Middleware {
     return func(handler middleware.Handler) middleware.Handler {
         return func(ctx context.Context, req interface{}) (interface{}, error) {
             // Use fabrica-kit components
-            logger := xlog.FromContext(ctx)
-            logger.Info("Processing request")
+            slog.InfoContext(ctx, "Processing request")
 
             reply, err := handler(ctx, req)
             if err != nil {
